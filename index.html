@@ -49,6 +49,10 @@
     .zero {
       color: #3a6;
     }
+    .weight-warning {
+      color: #b33;
+      font-weight: 500;
+    }
   </style>
 </head>
 <body>
@@ -179,10 +183,9 @@
           componentWeightSum += comp.weight;
         }
 
-        const finalWeight = subject.finalWeight || 0;
-        const totalWeight = componentWeightSum + finalWeight;
-        if (totalWeight === 0) return 0;
-        return total / totalWeight;
+        // Only work done so far counts; the final hasn't been taken yet
+        if (componentWeightSum === 0) return null;
+        return total / componentWeightSum;
       }
 
       function calculateFinalRequirements(subject) {
@@ -199,25 +202,28 @@
         
         const currentOverall = totalWeight === 0 ? 0 : weightedSum / totalWeight;
         
+        // Absorbs floating-point noise, e.g. 100.00000000000001
+        const EPSILON = 1e-6;
         const requiredScores = [];
         for (let grade of gradeBoundaries) {
           const target = grade.min;
 
           const required = (target - currentOverall * (totalWeight / 100)) * (100 / finalWeight);
           let display, className;
-          if (required > 100) {
+          if (required > 100 + EPSILON) {
             display = '-';
             className = 'impossible';
-          } else if (required < 0) {
+          } else if (required <= EPSILON) {
             display = '0';
             className = 'zero';
           } else {
-            display = required.toFixed(1);
+            // Round up: rounding down would show a score that just misses the grade
+            display = (Math.ceil(required * 10 - EPSILON) / 10).toFixed(1);
             className = '';
           }
           requiredScores.push({ grade: grade.letter, needed: display, className });
         }
-        return { finalWeight, requiredScores };
+        return { finalWeight, requiredScores, weightTotal: totalWeight + finalWeight };
       }
 
     function saveToLocalStorage() {
@@ -470,7 +476,7 @@
         const grade = computeSubjectGrade(subject);
         const gradeDisplay = document.createElement('div');
         gradeDisplay.className = 'grade-display';
-        gradeDisplay.innerHTML = `<strong>Current grade: ${grade.toFixed(2)}%</strong>`;
+        gradeDisplay.innerHTML = `<strong>Current grade: ${grade === null ? '-' : grade.toFixed(2) + '%'}</strong>`;
         card.appendChild(gradeDisplay);
                 
         const req = calculateFinalRequirements(subject);
@@ -481,6 +487,12 @@
           title.className = 'final-title';
           title.innerHTML = `Final exam needed (final weight: ${req.finalWeight}%)`;
           reqDiv.appendChild(title);
+          if (Math.abs(req.weightTotal - 100) > 0.001) {
+            const warning = document.createElement('div');
+            warning.className = 'weight-warning';
+            warning.textContent = `Your weights add up to ${parseFloat(req.weightTotal.toFixed(2))}%, not 100%. These scores won't be accurate until they do.`;
+            reqDiv.appendChild(warning);
+          }
           const tableDiv = document.createElement('div');
           tableDiv.className = 'req-table';
           req.requiredScores.forEach(r => {

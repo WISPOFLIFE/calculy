@@ -10,13 +10,6 @@ Calculy is a lightweight grade calculator for students who want to quickly estim
 - See the grade needed for each letter grade threshold
 - Store your work locally in the browser
 
-## Features
-
-- Simple, clean interface for fast grade planning
-- Supports multiple subjects and grading components
-- Custom component names for flexible course tracking
-- Instant grade calculations as you update values
-
 ## Tech stack
 
 - HTML
