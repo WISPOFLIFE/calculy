@@ -176,16 +176,13 @@
 
       function computeSubjectGrade(subject) {
         let total = 0;
-        let componentWeightSum = 0;
         for (let comp of subject.components) {
           const grade = computeComponentGrade(comp);
           total += grade * comp.weight;
-          componentWeightSum += comp.weight;
         }
 
-        // Only work done so far counts; the final hasn't been taken yet
-        if (componentWeightSum === 0) return null;
-        return total / componentWeightSum;
+        // Out of the whole course (100%), including the final not yet taken
+        return total / 100;
       }
 
       function calculateFinalRequirements(subject) {
@@ -476,7 +473,7 @@
         const grade = computeSubjectGrade(subject);
         const gradeDisplay = document.createElement('div');
         gradeDisplay.className = 'grade-display';
-        gradeDisplay.innerHTML = `<strong>Current grade: ${grade === null ? '-' : grade.toFixed(2) + '%'}</strong>`;
+        gradeDisplay.innerHTML = `<strong>Current grade: ${grade.toFixed(2)}%</strong>`;
         card.appendChild(gradeDisplay);
                 
         const req = calculateFinalRequirements(subject);
